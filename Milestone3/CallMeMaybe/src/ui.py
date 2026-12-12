@@ -1,6 +1,6 @@
 import sys
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Generator
 
 
 try:
@@ -20,8 +20,8 @@ def log(message: str, style: str = "cyan") -> None:
 
 
 @contextmanager
-def spinner(message: str) -> Iterator[None]:
-    """Show a spinner while a slow block runs"""
+def spinner(message: str) -> Generator[None, None, None]:
+    """Show a spinner while a slow block runs."""
 
     if CONSOLE is None:
         log(message)
