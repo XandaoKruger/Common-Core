@@ -1,8 +1,9 @@
 [project]
 name = "callmemaybe"
 version = "0.1.0"
-description = "Add your description here"
+description = "Natural language to function calls via constrained decoding"
 readme = "README.md"
+requires-python = ">=3.10"
 authors = [
     { name = "acano-kr" }
 ]
@@ -10,6 +11,7 @@ requires-python = ">=3.10"
 dependencies = [
     "numpy>=2.2.6",
     "pydantic>=2.14.4",
+    "rich>=15.0.0",
 ]
 
 [dependency-groups]
