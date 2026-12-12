@@ -15,7 +15,7 @@ install:
 	@uv sync
 
 run:
-	@echo "\033[0;32mInitializing maze processes\033[0m"
+	@echo "\033[0;32mInitializing processes\033[0m"
 	@uv run python -m src ${ARGS}
 
 debug:
