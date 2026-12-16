@@ -56,8 +56,8 @@ def select_function(
 
     while chosen not in candidates:
         k = len(chosen)
-        alive = ##########
-        allowed = ##########
+        alive = [c for c in candidates if c[:k] == chosen and len(c) > k]
+        allowed = sorted({c[k] for c in alive})
 
         if len(allowed) == 1:
             next_id = allowed[0]
