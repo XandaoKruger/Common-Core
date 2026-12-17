@@ -22,12 +22,20 @@ def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
         "You turn a request into a function call. "
         "Available functions:\n"
         f"{catalog}\n"
+        "Copy string values exactly from the request, without quotes. "
+        "Write regular expressions in Python syntax. "
         "Answer with a JSON object only.<|im_end|>\n"
         "<|im_start|>user\n"
         f"{user_prompt}<|im_end|>\n"
         "<|im_start|>assistant\n"
         "<think>\n\n</think>\n\n"
     )
+
+def encode_ids(model: Small_LLM_Model, text:str) -> list[int]:
+    """Econde 'text' and returns its tokens ids as a plan list."""
+
+    ids: list[int] = model.ecode(text)[0].tolist()
+    return ids
 
 
 def argmax_allowed(logits: list[float], allowed: list[int]) -> int:
@@ -41,6 +49,19 @@ def argmax_allowed(logits: list[float], allowed: list[int]) -> int:
     return allowed[int(np.argmax(scores))]
 
 
+def pick_sequence(
+        model: Small_LLM_Model,
+        context: list[int],
+        candidates: list[list[int]],
+) -> int:
+    """Let the LLM choose one of the candidate id sequences.
+    
+    Returnsthe index of the chosen candidate. When only one token is
+    possible the model is not asked.
+    """
+     COMPLETAR
+
+
 def select_function(
         model: Small_LLM_Model,
         functions: list[FunctionDef],
@@ -48,7 +69,7 @@ def select_function(
 ) -> FunctionDef:
     """Let the LLM pick a function, constrained to the known names."""
 
-    text = build_prompt(function, user_prompt)
+    text = build_prompt(functions, user_prompt)
     prompt_ids = model.encode(text)[0].tolist()
     prompt_ids += model.encode(PREFIX)[0].tolist()
     candidates =  [model.encode(fn.name)[0]. tolist() for fn in functions]
@@ -62,7 +83,7 @@ def select_function(
         if len(allowed) == 1:
             next_id = allowed[0]
         else:
-            logits = model.get_logits_from_inputs_ids(prompt_ids + chosen)
+            logits = model.get_logits_from_input_ids(prompt_ids + chosen)
             next_id = argmax_allowed(logits, allowed)
 
         chosen.append(next_id)
