@@ -80,7 +80,7 @@ def pick_sequence(
             next_id = allowed[0]
         else:
             logits = model.get_logits_from_input_ids(context + chosen)
-            next_id + argmax_allowed(logits, allowed)
+            next_id = argmax_allowed(logits, allowed)
 
         chosen.append(next_id)
 
@@ -173,7 +173,7 @@ def convert_value(raw: str, kind: str) -> Any:
         return raw == "true"
 
     try:
-        return json.loads(f"{raw}")
+        return json.loads(f'"{raw}"')
     except json.JSONDecodeError:
         return raw
 
@@ -196,11 +196,11 @@ def generate_parameters(
         return {}
 
     ids = encode_ids(model, build_prompt([fn], user_prompt))
-    first_name, firest_spec = specs[0]
+    first_name, first_spec = specs[0]
     ids += encode_ids(
         model,
         PREFIX + fn.name + '", "parameters": {'
-        + param_head(first_name, firest_spec.type),
+        + param_head(first_name, first_spec.type),
     )
     result: dict[str, Any] = {}
 

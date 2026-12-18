@@ -25,11 +25,16 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--functions_definition",
-        default="data/input/function_calling_tests.json",
+        default="data/input/functions_definition.json",
         help="JSON file with the available functions",
     )
     parser.add_argument(
         "--input",
+        default="data/input/function_calling_tests.json",
+        help="JSON file with the prompts",
+    )
+    parser.add_argument(
+        "--output",
         default="data/output/function_calls.json",
         help="were the results are written",
     )
@@ -60,7 +65,7 @@ def write_output(path: str, result: list[FunctionCall]) -> None:
     data = [item.model_dump() for item in result]
 
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ident=2, ensure_ascii=False)
+        json.dump(data, f, indent=2, ensure_ascii=False)
 
 
 def main() -> int:
