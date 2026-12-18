@@ -38,7 +38,7 @@ class TokenTables(BaseModel):
         )
 
 
-def closers_for (
+def closers_for(
         tokens: list[tuple[int, str]], forced: str, skip: int
 ) -> dict[int, str]:
     """Find the tokens that already start writing the text `forced`.

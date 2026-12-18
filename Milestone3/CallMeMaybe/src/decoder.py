@@ -4,12 +4,13 @@ import numpy as np
 from typing import Any
 from llm_sdk import Small_LLM_Model
 from src.models import FunctionDef
-from src.constraints import TokensTables, closers_for, number_ids
+from src.constraints import TokenTables, closers_for, number_ids
 
 PREFIX = '{"name": "'
 KINDS = ("number", "integer", "string", "boolean")
 MAX_STRING_TOKENS = 64
 MAX_NUMBER_TOKENS = 32
+
 
 def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
     """Build a ChatML prompt that ends exactly where the answer starts."""
@@ -24,7 +25,7 @@ def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
 
     catalog = "\n".join(lines)
 
-    return(
+    return (
         "<|im_start|>system\n"
         "You turn a request into a function call. "
         "Available functions:\n"
@@ -38,10 +39,11 @@ def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
         "<think>\n\n</think>\n\n"
     )
 
-def encode_ids(model: Small_LLM_Model, text:str) -> list[int]:
+
+def encode_ids(model: Small_LLM_Model, text: str) -> list[int]:
     """Econde 'text' and returns its tokens ids as a plan list."""
 
-    ids: list[int] = model.ecode(text)[0].tolist()
+    ids: list[int] = model.encode(text)[0].tolist()
     return ids
 
 
@@ -62,7 +64,7 @@ def pick_sequence(
         candidates: list[list[int]],
 ) -> int:
     """Let the LLM choose one of the candidate id sequences.
-    
+
     Returnsthe index of the chosen candidate. When only one token is
     possible the model is not asked.
     """
@@ -77,7 +79,7 @@ def pick_sequence(
         if len(allowed) == 1:
             next_id = allowed[0]
         else:
-            logits = model.get_logits_from_imput_ids(context + chosen)
+            logits = model.get_logits_from_input_ids(context + chosen)
             next_id + argmax_allowed(logits, allowed)
 
         chosen.append(next_id)
@@ -114,7 +116,7 @@ def param_head(name: str, kind: str) -> str:
 
 def generate_value(
         model: Small_LLM_Model,
-        tables: TokensTables,
+        tables: TokenTables,
         ids: list[int],
         kind: str,
         forced: str,
@@ -178,7 +180,7 @@ def convert_value(raw: str, kind: str) -> Any:
 
 def generate_parameters(
         model: Small_LLM_Model,
-        tables: TokensTables,
+        tables: TokenTables,
         fn: FunctionDef,
         user_prompt: str,
 ) -> dict[str, Any]:
@@ -197,7 +199,7 @@ def generate_parameters(
     first_name, firest_spec = specs[0]
     ids += encode_ids(
         model,
-        PREFIX +fn.name + '", "parameters": {'
+        PREFIX + fn.name + '", "parameters": {'
         + param_head(first_name, firest_spec.type),
     )
     result: dict[str, Any] = {}
