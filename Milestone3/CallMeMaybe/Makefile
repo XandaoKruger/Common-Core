@@ -1,3 +1,10 @@
+SGOINFRE ?= /sgoinfre/$(USER)/callmemaybe
+
+ifeq ($(WAY),sgoinfre)
+export UV_PROJECT_ENVIRONMENT = $(SGOINFRE)/venv
+export UV_CACHE_DIR = $(SGOINFRE)/uv-cache
+export HF_HOME = $(SGOINFRE)/hf
+endif
 
 FLAGS =  --warn-return-any \
 		--warn-unused-ignores \
