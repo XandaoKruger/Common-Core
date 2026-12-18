@@ -84,7 +84,7 @@ def main() -> int:
 
     try:
         with spinner("Loading the model..."):
-            model = Small_LLM_Model()
+            model = Small_LLM_Model(device="cpu")
             vocab = Vocab.from_file(model.get_path_to_vocab_file())
             tables = TokenTables.from_vocab(vocab)
     except Exception as exc:
