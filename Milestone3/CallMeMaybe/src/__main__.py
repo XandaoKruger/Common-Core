@@ -36,7 +36,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output",
         default="data/output/function_calls.json",
-        help="were the results are written",
+        help="where the results are written",
     )
 
     return parser.parse_args()
@@ -80,6 +80,10 @@ def main() -> int:
         prompts = load_list(args.input, TypeAdapter(list[PromptItem]))
     except ValueError as exc:
         log(f"Error: {exc}", "red")
+        return 1
+
+    if not functions:
+        log("Error: no functions defined", "red")
         return 1
 
     try:

@@ -41,7 +41,7 @@ def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
 
 
 def encode_ids(model: Small_LLM_Model, text: str) -> list[int]:
-    """Econde 'text' and returns its tokens ids as a plan list."""
+    """Encode text and return its token ids as a plain list."""
 
     ids: list[int] = model.encode(text)[0].tolist()
     return ids
@@ -65,7 +65,7 @@ def pick_sequence(
 ) -> int:
     """Let the LLM choose one of the candidate id sequences.
 
-    Returnsthe index of the chosen candidate. When only one token is
+    Returns the index of the chosen candidate. When only one token is
     possible the model is not asked.
     """
 
@@ -102,7 +102,7 @@ def select_function(
 
 
 def param_head(name: str, kind: str) -> str:
-    """Text written before a value: the key, the colom, the open quote."""
+    """Text written before a value: the key, the colon, the open quote."""
 
     head = json.dumps(name) + ":"
 
@@ -137,7 +137,7 @@ def generate_value(
     closers = closers_for(
         tables.quote_tokens if is_string else tables.struct_tokens,
         forced,
-        1 if is_string else 0
+        1 if is_string else 0,
     )
     text = ""
     limit = MAX_STRING_TOKENS if is_string else MAX_NUMBER_TOKENS
