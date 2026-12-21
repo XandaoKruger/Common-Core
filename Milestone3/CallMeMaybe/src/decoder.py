@@ -43,7 +43,8 @@ def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
         "Available functions:\n"
         f"{catalog}\n"
         + EXAMPLES
-        + "Copy string values exactly from the request: do not shorten, extend "
+        + "Copy string values exactly from the request: "
+        "do not shorten, extend "
         "or reword them, and keep full file paths. "
         "Do not include the quotes that wrap the whole value in the request. "
         "Inside a value, write a double quote as \\\". "
