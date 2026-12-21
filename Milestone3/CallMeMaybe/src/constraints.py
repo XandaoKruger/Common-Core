@@ -2,6 +2,32 @@ from pydantic import BaseModel
 from src.vocab import Vocab
 
 
+def escaped_quotes(text: str) -> bool:
+    """True if every double quote in the token is escaped by a backslash."""
+
+    for k, c in enumerate(text):
+        if c != '"':
+            continue
+        before = text[:k]
+        slashes = len(before) - len(before.rstrip("\\"))
+        if slashes % 2 == 0:
+            return False
+
+    return True
+
+
+def first_quote(text: str) -> int:
+    """Index of the first double quote not escaped by a backslash, or -1."""
+
+    for k, c in enumerate(text):
+        if c == '"':
+            before = text[:k]
+            if (len(before) - len(before.rstrip("\\"))) % 2 == 0:
+                return k
+
+    return -1
+
+
 class TokenTables(BaseModel):
     """Token ids grouped by the kind of text they produce."""
 
@@ -12,6 +38,7 @@ class TokenTables(BaseModel):
     string_content: list[int]
     quote_tokens: list[tuple[int, str]]
     struct_tokens: list[tuple[int, str]]
+    open_tokens: list[tuple[int, str]]
 
     @classmethod
     def from_vocab(cls, vocab: Vocab) -> "TokenTables":
@@ -27,33 +54,48 @@ class TokenTables(BaseModel):
             dot=by_text["."],
             string_content=[
                 i for i, t in texts.items()
-                if t and not any(c in t for c in '"\n\r\ufffd')
+                if t
+                and not any(c in t for c in "\n\r\ufffd")
+                and escaped_quotes(t)
             ],
             quote_tokens=[
-                (i, t) for i, t in texts.items() if t.startswith('"')
+                (i, t) for i, t in texts.items()
+                if first_quote(t) >= 0
+                and not any(c in t[:first_quote(t)] for c in "\n\r\ufffd")
             ],
             struct_tokens=[
                 (i, t) for i, t in texts.items() if t[:1] in (",", "}")
+            ],
+            open_tokens=[
+                (i, t) for i, t in texts.items()
+                if t.startswith(' "')
+                and not any(c in t[2:] for c in "\n\r\ufffd")
+                and escaped_quotes(t[2:])
             ],
         )
 
 
 def closers_for(
-        tokens: list[tuple[int, str]], forced: str, skip: int
-) -> dict[int, str]:
+        tokens: list[tuple[int, str]], forced: str, is_string: bool
+) -> dict[int, tuple[str, str]]:
     """Find the tokens that already start writing the text `forced`.
 
-    `skip` is how many leading characters of a token do not count
-    (1 for the quote that closes a string). Each token id maps to
-    the part of `forced` that is still left to write after it.
+    Each token id maps to (content, rest): the value text the token adds
+    before the closing quote, and the part of `forced` still to write.
     """
 
-    result: dict[int, str] = {}
+    result: dict[int, tuple[str, str]] = {}
 
     for token_id, text in tokens:
-        used = text[skip:]
+        if is_string:
+            p = first_quote(text)
+            if p < 0:
+                continue
+            content, used = text[:p], text[p + 1:]
+        else:
+            content, used = "", text
         if forced.startswith(used):
-            result[token_id] = forced[len(used):]
+            result[token_id] = (content, forced[len(used):])
 
     return result
 

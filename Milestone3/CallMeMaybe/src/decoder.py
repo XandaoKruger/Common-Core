@@ -10,6 +10,18 @@ PREFIX = '{"name": "'
 KINDS = ("number", "integer", "string", "boolean")
 MAX_STRING_TOKENS = 64
 MAX_NUMBER_TOKENS = 32
+EXAMPLES = (
+    "Examples with other functions:\n"
+    "Request: Count the words in 'one two'\n"
+    '{"name": "fn_count", "parameters": {"text": "one two"}}\n'
+    "Request: Run 'DELETE FROM t WHERE id = 1' on the test database\n"
+    '{"name": "fn_run", "parameters": {"query": "DELETE FROM t WHERE '
+    'id = 1", "database": "test"}}\n'
+    "Request: Open /var/log/app.log\n"
+    '{"name": "fn_open", "parameters": {"path": "/var/log/app.log"}}\n'
+    'Request: Print Say "hi" now\n'
+    '{"name": "fn_print", "parameters": {"text": "Say \\"hi\\" now"}}\n'
+)
 
 
 def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
@@ -30,7 +42,11 @@ def build_prompt(functions: list[FunctionDef], user_prompt: str) -> str:
         "You turn a request into a function call. "
         "Available functions:\n"
         f"{catalog}\n"
-        "Copy string values exactly from the request, without quotes. "
+        + EXAMPLES
+        + "Copy string values exactly from the request: do not shorten, extend "
+        "or reword them, and keep full file paths. "
+        "Do not include the quotes that wrap the whole value in the request. "
+        "Inside a value, write a double quote as \\\". "
         "Write regular expressions in Python syntax. "
         "Answer with a JSON object only.<|im_end|>\n"
         "<|im_start|>user\n"
@@ -107,7 +123,7 @@ def param_head(name: str, kind: str) -> str:
     head = json.dumps(name) + ":"
 
     if kind == "string":
-        return head + ' "'
+        return head
     if kind == "boolean":
         return head
 
@@ -137,14 +153,21 @@ def generate_value(
     closers = closers_for(
         tables.quote_tokens if is_string else tables.struct_tokens,
         forced,
-        1 if is_string else 0,
+        is_string,
     )
     text = ""
+    if is_string:
+        open_ids = [i for i, _ in tables.open_tokens]
+        first = argmax_allowed(model.get_logits_from_input_ids(ids), open_ids)
+        ids.append(first)
+        text = tables.id_to_text[first][2:]
     limit = MAX_STRING_TOKENS if is_string else MAX_NUMBER_TOKENS
 
     for _ in range(limit):
         if is_string:
-            allowed = tables.string_content + list(closers)
+            pending = len(text) - len(text.rstrip("\\"))
+            usable = [] if pending % 2 else list(closers)
+            allowed = tables.string_content + usable
         else:
             allowed = number_ids(tables, text, kind == "integer")
             if text[-1:].isdigit():
@@ -155,7 +178,8 @@ def generate_value(
         ids.append(next_id)
 
         if next_id in closers:
-            return text, closers[next_id]
+            content, rest = closers[next_id]
+            return text + content, rest
 
         text += tables.id_to_text[next_id]
 
@@ -175,7 +199,7 @@ def convert_value(raw: str, kind: str) -> Any:
     try:
         return json.loads(f'"{raw}"')
     except json.JSONDecodeError:
-        return raw
+        return raw.replace('\\"', '"')
 
 
 def generate_parameters(
