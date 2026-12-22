@@ -16,6 +16,11 @@ FLAKE8_EXCLUDE = .venv,.git,__pycache__,.mypy_cache,llm_sdk
 MYPY_EXCLUDE = '(\.venv|llm_sdk)/'
 
 ARGS ?= 
+IN ?= /sgoinfre/$(USER)/moulinette/data/input
+
+ifeq ($(ARGS),on)
+override ARGS = --functions_definition $(IN)/functions_definition.json --input $(IN)/function_calling_tests.json --output data/output/moulinette.json
+endif
 
 install:
 	@echo "\033[0;36mSynchronizing dependencies\033[0m"
